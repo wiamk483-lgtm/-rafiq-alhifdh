@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7c8d9">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<meta name="description" content="رفيق الحفظ والمراجعة اليومية للقرآن الكريم">
+<link rel="manifest" href="manifest.json">
+<title>رفيق الحفظ</title>
+<style>
+:root{--pink:#f7c8d9;--deep:#a33d68;--line:#d98ba8;--pale:#fff5f8;--ink:#71334f}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#fff4f7,#fbe0e9);font-family:Tahoma,Arial,sans-serif;color:var(--ink);padding:14px}
+.app{max-width:1100px;margin:auto;background:#fff9fb;border:2px solid #e7a9bf;border-radius:22px;overflow:hidden;box-shadow:0 8px 28px #a33d681c}
+.hero{position:relative;text-align:center;padding:25px 12px 17px;background:radial-gradient(circle at 10% 20%,#fff 0 3px,transparent 4px),linear-gradient(120deg,#f8d3e0,#fff0f5,#f6c7d9);border-bottom:2px solid var(--line)}
+.hero:before,.hero:after{content:"✿  ❀  ۞  ❀  ✿";position:absolute;top:12px;color:#c76b90;font-size:17px;opacity:.75}
+.hero:before{right:15px}.hero:after{left:15px}
+h1{margin:8px 0;color:var(--deep);font-size:clamp(23px,5vw,36px)}
+.sub{font-size:13px;color:#98516f}
+.controls{display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;padding:13px}
+input,button{font:inherit}
+.month{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:white;color:var(--ink);min-width:150px}
+button{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:#f8d9e4;color:var(--deep);font-weight:bold;cursor:pointer}
+button.secondary{background:#fff}
+.progress{margin:0 16px 14px;padding:10px 13px;background:#fff0f5;border-radius:12px;font-size:13px}
+.bar{height:8px;background:#f2d5e0;border-radius:20px;margin-top:8px;overflow:hidden}
+.fill{height:100%;width:0;background:#bd5d84;transition:width .2s}
+.tablewrap{overflow-x:auto;padding:0 12px 14px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:690px;background:#fffdfd;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{border-left:1px solid var(--line);border-bottom:1px solid #edc4d3;text-align:center;padding:5px}
+th{background:#f8d0df;color:#8f315b;font-size:14px;padding:12px 5px}
+th:last-child,td:last-child{border-left:0}
+tr:last-child td{border-bottom:0}
+td.num{width:55px;font-weight:bold;color:#9e3c67;background:#fff5f8}
+td input{width:100%;min-width:105px;border:0;border-bottom:1px solid #f0d8e1;background:transparent;padding:8px 4px;text-align:center;color:#633149;outline:none}
+td input:focus{background:#fff0f5;border-bottom:2px solid #b74d78}
+.footer{text-align:center;color:#b15a80;padding:10px 5px 17px;font-size:13px}
+.note{text-align:center;font-size:11px;color:#98657a;padding:0 10px 12px}
+@media(max-width:600px){body{padding:6px}.app{border-radius:15px}.hero{padding-top:27px}.hero:before,.hero:after{font-size:12px}.controls{gap:6px}.controls button{font-size:12px;padding:8px}.tablewrap{padding:0 7px 10px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="hero">
+  <div style="font-size:22px;color:#b95c83">❀ ۞ ❀</div>
+  <h1>وما توفيقي إلا بالله</h1>
+  <div class="sub">رفيق الحفظ والمراجعة اليومية</div>
+</header>
+<section class="controls">
+  <label for="month">الشهر:</label>
+  <input id="month" class="month" value="الشهر الأول" aria-label="اسم الشهر">
+  <button id="export">تصدير الجدول</button>
+  <button id="clear" class="secondary">مسح بيانات الشهر</button>
+</section>
+<section class="progress">
+  <div><strong>إنجاز الخانات:</strong> <span id="count">0</span> من 120</div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+</section>
+<div class="tablewrap">
+<table>
+<thead><tr><th>الرقم</th><th>الجديد</th><th>حزب الجديد</th><th>خمسة جديدة</th><th>خمسة قديمة</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<footer class="footer">❀ اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا ❀</footer>
+<div class="note">تُحفظ كتاباتك تلقائياً على هذا الجهاز وفي هذا المتصفح.</div>
+</main>
+<script>
+const KEY='rafiq-alhifdh-v1';
+const fields=['new','hizb','fiveNew','fiveOld'];
+const tbody=document.getElementById('rows');
+for(let day=1;day<=30;day++){
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td class="num">${day}</td>`+fields.map((f)=>`<td><input data-day="${day}" data-field="${f}" aria-label="اليوم ${day}"></td>`).join('');
+ tbody.appendChild(tr);
+}
+const month=document.getElementById('month');
+function read(){try{return JSON.parse(localStorage.getItem(KEY))||{month:'الشهر الأول',cells:{}}}catch(e){return {month:'الشهر الأول',cells:{}}}}
+let data=read(); month.value=data.month||'الشهر الأول';
+function save(){data.month=month.value;localStorage.setItem(KEY,JSON.stringify(data));updateProgress()}
+document.querySelectorAll('td input').forEach(input=>{
+ const k=input.dataset.day+'_'+input.dataset.field;
+ input.value=(data.cells||{})[k]||'';
+ input.addEventListener('input',()=>{data.cells=data.cells||{};data.cells[k]=input.value;save()});
+});
+month.addEventListener('input',save);
+function updateProgress(){
+ const filled=Object.values(data.cells||{}).filter(v=>String(v).trim()).length;
+ document.getElementById('count').textContent=filled;
+ document.getElementById('fill').style.width=(filled/120*100)+'%';
+}
+updateProgress();
+document.getElementById('clear').addEventListener('click',()=>{
+ if(confirm('هل تريدين مسح جميع خانات هذا الشهر؟ لا يمكن التراجع عن ذلك.')){
+ data={month:month.value,cells:{}};localStorage.setItem(KEY,JSON.stringify(data));
+ document.querySelectorAll('td input').forEach(i=>i.value='');updateProgress();
+ }
+});
+document.getElementById('export').addEventListener('click',()=>{
+ const headers=['الرقم','الجديد','حزب الجديد','خمسة جديدة','خمسة قديمة'];
+ const lines=[headers,...Array.from({length:30},(_,i)=>[i+1,...fields.map(f=>(data.cells||{})[(i+1)+'_'+f]||'')])];
+ const csv='\ufeff'+lines.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(month.value||'جدول-الحفظ')+'.csv';a.click();URL.revokeObjectURL(a.href);
+});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
